@@ -1,3 +1,4 @@
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>藩才｜会計と財務相談</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -77,46 +78,50 @@ window.__auth.onAuthStateChanged(function(user){
 </div>
 <div class="app" id="app" style="display:none">
 <header class="topbar">
-<div class="tb-left"><span class="hex"></span><span class="brand">藩才<small>BANZAI</small></span></div>
+<div class="tb-left"><span class="hex"></span><span class="brand">藩才<small>会計管理</small></span></div>
 <div class="tb-center" id="clock">--:--:--</div>
 <div class="tb-right"><span class="dot"></span><span class="stat-txt">SYSTEM ONLINE</span><span class="code" id="recCount">REC 0</span></div>
 </header>
 <div class="warnstripe"></div>
 <nav class="nav">
-<button class="nav-btn active" data-view="dash">ダッシュボード</button>
+<button class="nav-btn active" data-view="dash">ホーム</button>
 <button class="nav-btn owner-only" data-view="entry">取引入力</button>
 <button class="nav-btn" data-view="list">取引履歴</button>
 <button class="nav-btn" data-view="project">案件別損益</button>
 <button class="nav-btn" data-view="settle">立替精算</button>
 <button class="nav-btn" data-view="adv">仮払金</button>
-</nav><div class="userbar"><span class="userbar-label">現在の利用者 ／ CURRENT USER：</span><select id="currentUser"><option value="A">kottan8676@gmail.com</option><option value="B">ayato.watanabe1220@gmail.com</option></select><span class="userbar-note">※自分の承認のみ操作できます</span><span class="role-badge" id="roleBadge">確認中</span><span class="userbar-sp"></span><button type="button" class="ub-btn" id="pwChangeBtn">パスワード変更</button><button type="button" class="ub-btn" id="logoutBtn">ログアウト</button></div>
+</nav><div class="userbar"><span class="userbar-label">ログイン中</span><select id="currentUser"><option value="A">kottan8676@gmail.com</option><option value="B">ayato.watanabe1220@gmail.com</option></select><span class="userbar-note">※自分の承認のみ操作できます</span><span class="role-badge" id="roleBadge">確認中</span><span class="userbar-sp"></span><button type="button" class="ub-btn" id="pwChangeBtn">パスワード変更</button><button type="button" class="ub-btn" id="logoutBtn">ログアウト</button></div>
 <main class="main">
 <section class="view" id="view-dash">
-<style>
-#ritsu-box{margin:0 0 18px;padding:18px;border:1px solid #497675;border-radius:16px;background:#102128;color:#edfcf9;line-height:1.7;font-size:14px}
-#ritsu-box strong{display:block;font-size:clamp(20px,3vw,29px);color:#77f1ca;font-weight:650}
-#ritsu-box button{background:#93ead2;color:#102128;border:none;border-radius:8px;font-weight:700;padding:9px 12px;margin:4px;cursor:pointer}
-#ritsu-box summary{cursor:pointer;color:#a9f5e2}
-#ritsu-box small{display:block;color:#bed2d5;margin:6px 0;font-size:13px}
-#ritsu-box input{display:block;background:#09191e;color:white;padding:9px;width:100%;box-sizing:border-box;border:1px solid #5a8584;border-radius:6px}
-.ritsu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px;margin:12px 0}
-</style><section id="ritsu-box" hidden>
-<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between"><b>律　｜　今月のお金</b><button id="ritsu-connect">LINE・律と接続</button></div>
-<div class="ritsu-grid"><div>今月の売上<strong id="ritsu-sales"></strong></div><div>月末売上の目安<strong id="ritsu-forecast"></strong></div><div>今使える額の目安<strong id="ritsu-amount"></strong></div></div>
-<small>月末の目安は今月の売上 ÷ 経過日数 × 月の日数。単発イベントがある月は大きく変わります。</small>
-<small id="ritsu-note"></small>
-<details><summary>実残高と今後30日の支払いから計算する</summary>
+<section id="ritsu-box" hidden>
+<div class="r-top"><div><small id="ritsu-date"></small><h1>今月のお金</h1></div><div class="r-actions"><button id="ritsu-help" aria-expanded="false">○ LINE接続</button><button class="r-primary" id="ritsu-ask">律に相談する ↗</button></div></div>
+<div id="ritsu-setup" class="r-card" hidden><h2>LINEの自動記帳を始める</h2>
+<div class="r-grid"><div><b>1　律の画面を開く</b><small>代表アカウントでログインします。</small><button class="r-primary" id="ritsu-connect">律の接続画面を開く ↗</button></div>
+<div><b>2　接続を許可する</b><small>開いた画面で「会計サイトと接続する」を押し、両方の画面を開いたままにします。</small></div>
+<div><b>3　LINEで「会計確認」と送る</b><small>「藩才会計サイト」グループで代表本人から送信。約1分ごとに同期します。</small></div></div>
+<small>記帳例　「売上 鍋会 3000円」「12/12 コピー代 180円」。東の預かり金を使う取引のみ、1通1件です。接続を切った間の受付分は次回接続時に反映します。</small>
+<small id="ritsu-state" role="status">まだ接続していません。</small></div>
+<div id="ritsu-review"></div>
+<section id="ritsu-chat" class="r-card" hidden><div class="r-top"><h2>財務担当の律に相談</h2><button id="ritsu-hide">閉じる</button></div>
+<div id="ritsu-chips"><button>今月の赤字を減らすには？</button><button>あといくら使える？</button><button>月商100万円までの差は？</button></div>
+<textarea aria-label="律への相談内容" id="ritsu-question" maxlength="600" rows="3" placeholder="例　次のイベントで黒字にするには何人必要？"></textarea>
+<small>質問と同期済みの会計集計を代表専用の経営本部に送ります。口座番号やパスワードは入力しないでください。</small>
+<div class="r-top"><button class="r-primary" id="ritsu-send">律に送る</button><button id="ritsu-fetch">回答を更新</button></div><small id="ritsu-msg" role="status">相談にはLINE・律の接続が必要です。回答はここに届きます。</small><div id="ritsu-thread"></div></section>
+<div class="r-grid r-main"><div class="r-card"><b>売上</b><strong id="ritsu-sales"></strong><small>月末予測　<span id="ritsu-forecast"></span></small></div><div class="r-card"><b>費用</b><strong id="ritsu-cost"></strong><small id="ritsu-count"></small></div><div class="r-card r-net"><b>利益</b><strong id="ritsu-profit"></strong><small id="ritsu-diff"></small></div></div>
+<div class="r-pair">
+<div class="r-card"><div class="r-top"><h2>売上と費用の推移</h2><select id="ritsu-range" aria-label="表示期間"><option value="6">6か月</option><option value="12">12か月</option></select></div>
+<div class="r-key"><span>売上</span><span>費用</span>　月を選んで内訳を見る</div><div id="ritsu-bars"></div><small id="ritsu-caption"></small></div>
+<div class="r-card"><h2 id="ritsu-catsTitle">費用の内訳</h2><div id="ritsu-cats"></div></div></div>
+<div class="r-pair r-money"><div class="r-card"><b>今使える額の目安</b><strong id="ritsu-amount"></strong><small id="ritsu-note"></small><details><summary>残高と支払いを入力する</summary>
 <div class="ritsu-grid"><label>会社の口座残高<input type="number" inputmode="numeric" min="0" id="ritsu-bank" placeholder="円"></label><label>会社の現金・個人預かり分<input type="number" inputmode="numeric" min="0" id="ritsu-cash" placeholder="円"></label><label>30日以内の支払い・未精算分<input type="number" inputmode="numeric" min="0" id="ritsu-bills" placeholder="円"></label><label>税金・確保しておくお金<input type="number" inputmode="numeric" min="0" id="ritsu-reserve" placeholder="円"></label></div>
 <small>口座＋現金−支払予定−確保分。重複を除き、入金前の補助金は含めません。ない項目は0を入力。入力内容はこの画面のみで、接続中は結果と集計額が代表専用の本部に同期されます。</small>
-<button id="ritsu-apply">計算する</button></details>
-<div style="border:1px solid #736e98;border-radius:10px;padding:12px;margin:12px 0;background:#22283b">
-<b>入金予定　<span id="ritsu-incoming">確認中</span></b>
-<small>金沢市 地域連携若者起業家支援事業・開業奨励金</small>
+<button id="ritsu-apply">計算する</button></details></div>
+<div class="r-card"><b>入金予定</b><strong id="ritsu-incoming">確認中</strong><small>金沢市 地域連携若者起業家支援事業・開業奨励金</small>
 <small id="ritsu-preview"></small>
 <details><summary>予定額を登録・変更</summary><label>見込み額（円）<input id="ritsu-estimate" inputmode="numeric" type="number" min="0" max="1000000000"></label>
-<button id="ritsu-saveEstimate" type="button">入金予定を保存</button><small>入金時は実績を別途登録し、予定額を0円に変更してください。</small><small id="ritsu-result"></small></details></div>
-<small id="ritsu-state">LINEの受付分は、本部との接続中に自動で反映します。</small><div id="ritsu-review"></div></section>
-<script>
+<button id="ritsu-saveEstimate" type="button">入金予定を保存</button><small>入金時は実績を別途登録し、予定額を0円に変更してください。</small><small id="ritsu-result"></small></details></div></div>
+<small>月末予測は今月の売上を経過日数で割り、月の日数を掛けた目安です。単発の売上が多い月は変動します。</small>
+</section><script>
 (()=>{
 'use strict'
 const hq='https://banzai-hq-futamata.lifeischooces.chatgpt.site',get=id=>document.getElementById('ritsu-'+id),yen=v=>v==null?'未確認':v.toLocaleString('ja-JP')+'円'
@@ -189,16 +194,106 @@ function paint(){
  if(estimate)r.expected=estimate
  return r
 }
+let selected=today().slice(0,7),linked=false,lastSync=0,waiting=false,draft=null
+const make=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function graph(){
+ const date=today(),month=date.slice(0,7),len=Number(get('range').value),months=[]
+ const r=report()
+ get('date').textContent=date.replace('-','年').replace('-','月')+'日 現在'
+ get('cost').textContent=yen(r.cost);get('profit').textContent=yen(r.profit)
+ get('count').textContent=rows.filter(x=>x.type==='cost'&&x.date.startsWith(month)&&x.date<=date).length+'件の支出'
+ get('diff').textContent=r.profit<0?'黒字まであと '+yen(1-r.profit):'売上から費用を引いた額'
+ for(let i=len-1;i>=0;i--){
+ const m=new Date(Date.UTC(+month.slice(0,4),+month.slice(-2)-1-i,1)).toISOString().slice(0,7)
+ let a=0,b=0,groups=new Map()
+ for(const t of rows){
+ if(!t.date.startsWith(m)||t.date>date)continue
+ if(t.type==='rev')a+=Number(t.amount)
+ if(t.type==='cost'){b+=Number(t.amount);const cat=t.cat||'その他';groups.set(cat,(groups.get(cat)||0)+Number(t.amount))}
+ }
+ months.push({m,a,b,groups})
+ }
+ if(!months.some(x=>x.m===selected))selected=month
+ const max=Math.max(1,...months.flatMap(x=>[x.a,x.b])),bars=get('bars')
+ bars.replaceChildren()
+ for(const {m,a,b,groups} of months){
+ const btn=make('button',null,'r-column'),label=Number(m.slice(-2))+'月',active=m===selected
+ btn.title=m+' 売上 '+yen(a)+' 費用 '+yen(b);btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-pressed',active)
+ const pair=make('span',null,'r-sticks')
+ for(const n of [a,b]){const stick=make('i');stick.style.height=n?Math.max(1,n/max*100)+'%':'0';pair.append(stick)}
+ btn.append(pair,make('span',len===12?parseInt(m.slice(-2)):label));bars.append(btn)
+ btn.onclick=()=>{selected=m;graph();get('bars').querySelector('[aria-pressed=true]').focus({preventScroll:true})}
+ if(!active)continue
+ get('caption').textContent=m.replace('-','年')+'月　売上 '+yen(a)+'　費用 '+yen(b)+'　利益 '+yen(a-b)
+ get('catsTitle').textContent=label+'の費用内訳'
+ const cats=get('cats');cats.replaceChildren()
+ const sorted=[...groups].sort((a,b)=>b[1]-a[1]),list=sorted.slice(0,4)
+ if(sorted.length>4)list.push(['残り'+(sorted.length-4)+'区分',sorted.slice(4).reduce((n,x)=>n+x[1],0)])
+ if(!list.length)cats.textContent='この月の支出はありません。'
+ for(const [name,n] of list){
+ const row=make('div',null,'r-top'),track=make('div',null,'r-track'),bar=make('i')
+ row.append(make('span',name),make('b',yen(n)));bar.style.width=(b?n/b*100:0)+'%';track.append(bar);cats.append(row,track)
+ }
+ }
+}
+get('range').onchange=graph
+function help(show){get('setup').hidden=!show;get('help').setAttribute('aria-expanded',show)}
+get('help').onclick=()=>help(get('setup').hidden)
+function status(ok){
+ linked=ok;get('help').textContent=ok?'● 接続中':'○ LINE接続'
+ if(!ok)get('msg').textContent='律に接続すると、ここで質問を送って回答を確認できます。'
+}
+function send(o){
+ if(!linked||!popup||popup.closed){help(true);get('setup').scrollIntoView({block:'nearest'});status(false);return false}
+ popup.postMessage(o,hq);return true
+}
+get('ask').onclick=()=>{get('chat').hidden=false;if(!linked)help(true);else send({kind:'ritsu-history'});get('question').focus({preventScroll:true})}
+get('hide').onclick=()=>get('chat').hidden=true
+get('fetch').onclick=()=>send({kind:'ritsu-history'})
+for(const b of get('chips').children)b.onclick=()=>{get('question').value=b.textContent;get('question').focus()}
+get('send').onclick=()=>{
+ const question=get('question').value.trim()
+ if(question.length<2){get('msg').textContent='相談内容を入力してください。';return}
+ if(waiting)return
+ if(draft?.question!==question)draft={kind:'ritsu-question',question,ref:crypto.randomUUID()}
+ if(!send(draft))return
+ waiting=true;get('send').disabled=true;get('msg').textContent='送信中…'
+ const ref=draft.ref
+ setTimeout(()=>{if(waiting&&draft?.ref===ref){waiting=false;get('send').disabled=false;get('msg').textContent='履歴を更新して受付を確認してください。'}},20000)
+}
+window.addEventListener('message',e=>{
+ if(!popup||e.origin!==hq||e.source!==popup||e.data?.kind!=='ritsu-chat'||!window.__isOwner||window.__auth.currentUser?.email?.toLowerCase()!==window.__OWNER)return
+ const {error,sent,threads,synced}=e.data
+ if(synced){
+ const initial=!linked;status(true);lastSync=Date.now()
+ if(initial){get('msg').textContent='接続しました。質問を送れます。';help(false)}
+ if(!get('chat').hidden)send({kind:'ritsu-history'})
+ }
+ if(error||sent){
+ waiting=false;get('send').disabled=false
+ if(sent){if(get('question').value.trim()===draft?.question)get('question').value='';draft=null}
+ get('msg').textContent=error||'受け付けました。回答はここに表示します。'
+ }
+ if(Array.isArray(threads)){
+ const area=get('thread');area.replaceChildren()
+ if(!threads.length)area.textContent='会計の相談履歴はまだありません。'
+ for(const t of threads){
+ area.append(make('small',new Date(t.at).toLocaleString('ja-JP')+'　あなた'),make('b',t.question),make('p',t.answer||({running:'検討中',expired:'受付期限切れ',waiting:'回答待ち'}[t.state]||'確認中')))
+ }
+ }
+})
+setInterval(()=>{if(linked&&(!popup||popup.closed||Date.now()-lastSync>150000))status(false)},5000)
+
 window.ritsuRender=a=>{
  const box=get('box')
  if(!box||!window.__isOwner)return
- box.hidden=false;rows=a;paint()
+ box.hidden=false;rows=a;paint();graph()
 }
 get('apply').onclick=()=>{
  const n=['bank','cash','bills','reserve'].map(k=>{let v=get(k).value.trim();return /^\d{1,12}$/.test(v)?Number(v):null})
  confirmed={day:today(),key:fingerprint(),n};paint();ping()
 }
-get('connect').onclick=()=>{popup=window.open(hq+'/ritsu.html','banzaiRitsu','width=580,height=740');get('state').textContent='本部の画面で「会計サイトと接続する」を押してください。ポップアップが開かない場合は許可してください。'}
+get('connect').onclick=()=>{status(false);popup=window.open(hq+'/ritsu.html?v=24','banzaiRitsu','width=580,height=740');get('state').textContent='本部の画面で「会計サイトと接続する」を押してください。ポップアップが開かない場合は許可してください。'}
 window.addEventListener('message',async e=>{
  if(!popup||e.origin!==hq||e.source!==popup||e.data?.kind!=='ritsu-input'||busy||!window.__isOwner||window.__auth.currentUser?.email?.toLowerCase()!==window.__OWNER)return
  busy=true
@@ -215,7 +310,7 @@ window.addEventListener('message',async e=>{
  if(p.added.length)tx.update(ref,{items:items.concat(p.added),updatedAt:Date.now(),updatedBy:window.__OWNER})
  return {...p,items:items.concat(p.added)}
  })
- rows=result.items
+ rows=result.items;graph()
  }
  let area=get('review');area.replaceChildren()
  for(const [t,x] of result.review){
@@ -226,25 +321,25 @@ window.addEventListener('message',async e=>{
  }
  area.append(line)
  }
- get('state').textContent='接続中　'+new Date().toLocaleTimeString('ja-JP')+' 確認　未判断 '+result.review.length+'件'
+ get('state').textContent='最終確認　'+new Date().toLocaleTimeString('ja-JP')+' 確認　未判断 '+result.review.length+'件'
  popup.postMessage({kind:'ritsu-result',report:paint(),ack:result.ack,stamp:JSON.stringify(pending)},hq)
  }catch{get('state').textContent='同期未完了。接続中は自動で再試行します。'}finally{busy=false}
 })
 setInterval(()=>{if(popup?.closed){popup=null;get('state').textContent='接続終了。未反映分は次の接続時に確認します。'}},5000)
 })()
 </script>
-<div class="sec-title"><span>状況報告</span><em>STATUS REPORT</em></div>
+<div class="sec-title"><span>累計と預かり残高</span><em>STATUS REPORT</em></div>
 <div class="kpi-grid">
-<div class="kpi panel"><div class="kpi-label">総売上 ／ REVENUE</div><div class="kpi-val rev" id="kRev">￥0</div></div>
-<div class="kpi panel"><div class="kpi-label">総費用 ／ COST</div><div class="kpi-val cost" id="kCost">￥0</div></div>
-<div class="kpi panel hl"><div class="kpi-label">純利益 ／ NET PROFIT</div><div class="kpi-val" id="kNet">￥0</div></div>
+<div class="kpi panel"><div class="kpi-label">総売上</div><div class="kpi-val rev" id="kRev">￥0</div></div>
+<div class="kpi panel"><div class="kpi-label">総費用</div><div class="kpi-val cost" id="kCost">￥0</div></div>
+<div class="kpi panel hl"><div class="kpi-label">純利益</div><div class="kpi-val" id="kNet">￥0</div></div>
 </div>
 <div class="kpi-grid">
-<div class="kpi panel"><div class="kpi-label">今週の利益 ／ THIS WEEK</div><div class="kpi-val sub" id="kWeek">￥0</div><div class="kpi-foot" id="kWeekRange">—</div></div>
-<div class="kpi panel"><div class="kpi-label">今月の利益 ／ THIS MONTH</div><div class="kpi-val sub" id="kMonth">￥0</div><div class="kpi-foot" id="kMonthRange">—</div></div>
-<div class="kpi panel"><div class="kpi-label">個人が預かり中 ／ HELD</div><div class="kpi-val sub held" id="kHeld">￥0</div><div class="kpi-foot" id="kHeldFoot">仮払金の残高合計</div></div>
+<div class="kpi panel"><div class="kpi-label">今週の利益</div><div class="kpi-val sub" id="kWeek">￥0</div><div class="kpi-foot" id="kWeekRange">—</div></div>
+<div class="kpi panel"><div class="kpi-label">今月の利益</div><div class="kpi-val sub" id="kMonth">￥0</div><div class="kpi-foot" id="kMonthRange">—</div></div>
+<div class="kpi panel"><div class="kpi-label">個人が預かり中</div><div class="kpi-val sub held" id="kHeld">￥0</div><div class="kpi-foot" id="kHeldFoot">仮払金の残高合計</div></div>
 </div>
-<div class="sec-title sm"><span>月次推移</span><em>MONTHLY</em></div>
+<div class="sec-title sm old-title"><span>月次推移</span><em>MONTHLY</em></div>
 <div class="panel chartwrap"><div class="chart" id="chart"></div></div>
 <div class="sec-title sm"><span>直近の取引</span><em>RECENT</em></div>
 <div class="panel"><div id="recent" class="recent"></div></div>
@@ -918,3 +1013,56 @@ window.__startSync = function(){
 };
 document.addEventListener("DOMContentLoaded", pinUser);
 })();</script>
+<style>body{margin:0}#root{--bg:#f3f6f4;--bg2:white;--panel:white;--line:#dce5e1;--orange:#146955;--amber:#155e51;--green:#117259;--red:#bd4639;--txt:#172f29;--dim:#596e68;--mono:system-ui,"Yu Gothic",sans-serif;--min:var(--mono);font-variant-numeric:tabular-nums}
+#root::before,#root .warnstripe,#root .tb-center,#root .panel:before,#root .sec-title em,#root .stat-txt,#root .dot,#root .userbar-note{display:none}
+#root .topbar,#root .nav,#root .userbar{padding:10px max(16px,calc((100% - 1090px)/2))}
+#root .topbar{background:#103f35;color:white}#root .brand{font-size:21px;color:white;letter-spacing:2px;font-weight:700}#root .brand small,#root .code{color:#cce9de;border:none;padding-left:9px}
+#root .hex{background:#97ddac;animation:none}#root .nav{gap:5px}#root .nav-btn,#root .ub-btn{padding:8px 13px;border-radius:9px;clip-path:none;border:none;letter-spacing:0;font-weight:600}
+#root .nav-btn.active,#root .submit{color:white;background:#116951;border-radius:9px;clip-path:none;padding:10px 15px}
+#root .userbar{background:#fff;padding-block:5px;gap:5px}#root .userbar select,#root input,#root select,#root textarea,#root .p-group-header,#root .role-badge,#root .modal,#root .modal-box{background:white;color:var(--txt);border-color:var(--line);border-radius:8px;clip-path:none}
+#root .userbar select{max-width:45%;font-size:12px;padding:4px}
+#root .main{max-width:1122px;padding:26px 16px 58px}#root .panel,#root .r-card{clip-path:none;border:1px solid var(--line);padding:20px;border-radius:16px;background:#fff;box-shadow:0 2px 5px #113a2c04;min-width:0}
+#root .sec-title{margin:28px 0 12px;border:0}#root .sec-title span{font-size:18px;letter-spacing:0;font-weight:bold}
+#root .kpi-grid{margin:10px 0}#root .kpi-val{font-size:22px;font-weight:650;margin-top:6px}#root .kpi-val.held{color:var(--txt)}#root .kpi-foot,#root .t-sub{font-size:12px;margin-top:5px}
+#root .field input,#root .field select,#root .filters select{padding:10px}#root .field{margin-bottom:12px}#root .form .row,#root .ent-block{padding:12px}
+#root .t-row,#root .recent .row{padding:12px 0}#root .boot-logo,#root .boot-fill{text-shadow:none;box-shadow:none}
+#root .r-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#root .r-actions{display:flex;gap:8px}
+#root #ritsu-box{font-size:14px;line-height:1.6}
+#root #ritsu-box small{display:block;color:var(--dim);font-size:13px;margin:5px 0;line-height:1.6}
+#root #ritsu-box h1{font-size:27px;line-height:1.25}#root #ritsu-box h2{font-size:17px}
+#root #ritsu-box button,#root #ritsu-box select{font:inherit;cursor:pointer;border-radius:9px;border:1px solid #cfded9;background:white;color:#165d4c;font-size:14px;font-weight:600;padding:9px 14px}
+#root #ritsu-box button:hover{background:#e1f2ea}
+#root #ritsu-box button.r-primary{background:#116951;color:white;border-color:transparent}
+#root #ritsu-box button:disabled{opacity:.6}
+#root #ritsu-box .r-grid,#root .ritsu-grid,#root .r-pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+#root #ritsu-box .r-pair{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+#root #ritsu-box .r-money,#root #ritsu-box .ritsu-grid{grid-template-columns:1fr 1fr}
+#root #ritsu-box strong{font-size:clamp(23px,3vw,32px);letter-spacing:-.7px;font-weight:700;display:block;margin:5px 0;line-height:1.25}
+#root #ritsu-box .r-net{background:#114c3e;color:white}#root #ritsu-box .r-net small{color:#ceebdb}
+#root #ritsu-box #ritsu-incoming{color:#775ba6}#root #ritsu-box summary{cursor:pointer;color:var(--orange);font-weight:bold;margin-top:12px}
+#root #ritsu-box input,#root #ritsu-box textarea{width:100%;display:block;font:inherit;border:1px solid #bfcec9;padding:10px;margin:6px 0 12px;resize:vertical}
+#root #ritsu-box .r-key{font-size:12px;color:var(--dim);margin:10px 0}
+#root .r-key span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:#188268;margin-right:5px}
+#root .r-key span+span:before{background:#e79a58;margin-left:14px}
+#root #ritsu-bars{height:165px;display:flex;background:repeating-linear-gradient(0deg,transparent 0 34px,#eaf0ec 34px 35px)}
+#root #ritsu-box button.r-column{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;padding:6px 1px;border:0;background:transparent}
+#root #ritsu-box button.r-column[aria-pressed=true]{background:#eaf5f0;outline:1px solid #bdded2}
+#root .r-sticks{display:flex;align-items:end;justify-content:center;gap:4%;height:128px;width:100%}
+#root .r-sticks i{width:30%;max-width:24px;background:#188268;border-radius:4px 4px 0 0}#root .r-sticks i+i{background:#e79a58}
+#root #ritsu-cats{margin-top:16px;font-size:13px;overflow-wrap:anywhere}#root .r-track{margin:4px 0 12px;height:6px;background:#f5ede6;border-radius:9px}#root .r-track i{display:block;height:100%;border-radius:9px;background:#d88744}
+#root #ritsu-box #ritsu-setup,#root #ritsu-box #ritsu-chat{margin:14px 0}
+#root #ritsu-chips button,#root #ritsu-review button{margin:5px 6px 5px 0;font-size:12px}
+#root #ritsu-thread{margin-top:10px;overflow-wrap:anywhere;max-height:400px;overflow:auto}
+#root #ritsu-thread p{white-space:pre-wrap;margin:8px 0 14px;background:#eff7f4;padding:14px;border-radius:10px}
+#root #ritsu-review p{background:#fff1dc;padding:12px;margin-top:10px;border-radius:10px}
+#root #ritsu-box:not([hidden])~.chartwrap,#root #ritsu-box:not([hidden])~.old-title{display:none}
+@media(max-width:740px){
+#root .nav{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:6px}#root .nav-btn,#root .nav-btn.active{font-size:13px;padding:9px 1px}
+#root .userbar-label,#root .role-badge{display:none}#root .userbar{padding:5px 10px}#root .ub-btn{padding:6px 2px;font-size:11px}
+#root .main{padding:12px 12px 50px}#root .panel,#root .r-card{padding:15px}#root #ritsu-box .r-pair,#root #ritsu-box .r-grid,#root .kpi-grid{grid-template-columns:1fr;gap:10px}
+#root #ritsu-box .r-main{grid-template-columns:1fr 1fr}#root .r-main .r-net{grid-column:1/-1}#root #ritsu-box strong{font-size:21px}
+#root #ritsu-box h1{font-size:22px}#root #ritsu-box button{padding:9px;font-size:13px}
+#root #ritsu-box .r-main small{font-size:11px}#root .r-actions{gap:4px}#root #ritsu-box input,#root #ritsu-box textarea{font-size:16px}
+#root .t-row{grid-template-columns:minmax(0,1fr) auto!important}#root .t-main{grid-column:1/-1}#root .t-main b{white-space:normal;overflow-wrap:anywhere}
+}</style>
