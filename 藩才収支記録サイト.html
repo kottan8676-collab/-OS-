@@ -109,6 +109,12 @@ window.__auth.onAuthStateChanged(function(user){
 <div class="ritsu-grid"><label>会社の口座残高<input type="number" inputmode="numeric" min="0" id="ritsu-bank" placeholder="円"></label><label>会社の現金・個人預かり分<input type="number" inputmode="numeric" min="0" id="ritsu-cash" placeholder="円"></label><label>30日以内の支払い・未精算分<input type="number" inputmode="numeric" min="0" id="ritsu-bills" placeholder="円"></label><label>税金・確保しておくお金<input type="number" inputmode="numeric" min="0" id="ritsu-reserve" placeholder="円"></label></div>
 <small>口座＋現金−支払予定−確保分。重複を除き、入金前の補助金は含めません。ない項目は0を入力。入力内容はこの画面のみで、接続中は結果と集計額が代表専用の本部に同期されます。</small>
 <button id="ritsu-apply">計算する</button></details>
+<div style="border:1px solid #736e98;border-radius:10px;padding:12px;margin:12px 0;background:#22283b">
+<b>入金予定　<span id="ritsu-incoming">確認中</span></b>
+<small>金沢市 地域連携若者起業家支援事業・開業奨励金</small>
+<small id="ritsu-preview"></small>
+<details><summary>予定額を登録・変更</summary><label>見込み額（円）<input id="ritsu-estimate" inputmode="numeric" type="number" min="0" max="1000000000"></label>
+<button id="ritsu-saveEstimate" type="button">入金予定を保存</button><small>入金時は実績を別途登録し、予定額を0円に変更してください。</small><small id="ritsu-result"></small></details></div>
 <small id="ritsu-state">LINEの受付分は、本部との接続中に自動で反映します。</small><div id="ritsu-review"></div></section>
 <script>
 (()=>{
@@ -153,12 +159,34 @@ const today=()=>new Date(Date.now()+32400000).toISOString().slice(0,10)
 const report=()=>calc(rows,today(),confirmed?.day===today()&&confirmed?.key===fingerprint()?confirmed.n:[])
 const fingerprint=()=>JSON.stringify(rows.map(x=>[x.id,x.amount,x.type,x.date]))
 const ping=()=>{if(popup&&!popup.closed)popup.postMessage({kind:'ritsu-ready'},hq)}
+let estimate
+window.ritsuEstimate=value=>{
+ estimate=value
+ get('incoming').textContent=value?.amount?yen(value.amount):'なし'
+ get('preview').textContent=value?.amount?'未確定・入金日未定。売上・利益・今使える額には含めていません。':'予定額は今使える額に含まれません。'
+}
+get('saveEstimate').onclick=async()=>{
+ const input=get('estimate'),amount=Number(input.value)
+ if(!input.value||!Number.isSafeInteger(amount)||amount<0||amount>1e9||!window.__isOwner){get('result').textContent='0〜10億円の整数を入力してください。';return}
+ const db=window.__db,ref=db.collection('appdata').doc('transactions'),version=estimate?.updated
+ get('saveEstimate').disabled=true
+ try{
+ await db.runTransaction(async tx=>{
+ const s=await tx.get(ref)
+ if(!s.exists||s.data().openingGrant?.updated!==version)throw Error()
+ tx.update(ref,{openingGrant:{amount,updated:Date.now()}})
+ })
+ get('result').textContent='入金予定を保存しました。';input.value='';ping()
+ }catch{get('result').textContent='保存できませんでした。最新の予定額を確認してください。'}
+ finally{get('saveEstimate').disabled=false}
+}
 function paint(){
  const r=report()
  get('sales').textContent=yen(r.sales)
  get('forecast').textContent=yen(r.forecast)
  get('amount').textContent=yen(r.available)
  get('note').textContent=r.available==null?'預かり金の帳簿残高は全員で '+yen(r.held)+'。実残高と支払予定を確認すると計算できます。':r.available<0?'予定支払いに対して資金が不足しています。':'入力時点の目安です。取引が変わると再確認が必要です。'
+ if(estimate)r.expected=estimate
  return r
 }
 window.ritsuRender=a=>{
@@ -879,6 +907,7 @@ window.__startSync = function(){
   if(started) return; started=true;
   pinUser();
   DOC().onSnapshot(function(snap){
+     if(window.__isOwner&&window.ritsuEstimate)window.ritsuEstimate(snap.data()?.openingGrant)
      var items = (snap.exists && snap.data() && snap.data().items) ? snap.data().items : [];
      var js = JSON.stringify(items);
      window.__cache = js;
