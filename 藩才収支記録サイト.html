@@ -94,19 +94,19 @@ window.__auth.onAuthStateChanged(function(user){
 <main class="main">
 <section class="view" id="view-dash">
 <section id="ritsu-box" hidden>
-<div class="r-top"><div><small id="ritsu-date"></small><h1>今月のお金</h1></div><div class="r-actions"><button id="ritsu-help" aria-expanded="false">○ LINE接続</button><button class="r-primary" id="ritsu-ask">律に相談する ↗</button></div></div>
+<div class="r-top"><div><small id="ritsu-date"></small><h1>今月のお金</h1></div><div class="r-actions"><button id="ritsu-help" aria-expanded="false">○ LINE接続</button><button class="r-primary" id="ritsu-ask">財務担当に相談する ↗</button></div></div>
 <div id="ritsu-setup" class="r-card" hidden><h2>LINEの自動記帳を始める</h2>
-<div class="r-grid"><div><b>1　律の画面を開く</b><small>代表アカウントでログインします。</small><button class="r-primary" id="ritsu-connect">律の接続画面を開く ↗</button></div>
+<div class="r-grid"><div><b>1　財務担当の画面を開く</b><small>代表アカウントでログインします。</small><button class="r-primary" id="ritsu-connect">財務担当の接続画面を開く ↗</button></div>
 <div><b>2　接続を許可する</b><small>開いた画面で「会計サイトと接続する」を押し、両方の画面を開いたままにします。</small></div>
 <div><b>3　LINEで「会計確認」と送る</b><small>「藩才会計サイト」グループで代表本人から送信。約1分ごとに同期します。</small></div></div>
 <small>記帳例　「売上 鍋会 3000円」「12/12 コピー代 180円」。東の預かり金を使う取引のみ、1通1件です。接続を切った間の受付分は次回接続時に反映します。</small>
 <small id="ritsu-state" role="status">まだ接続していません。</small></div>
 <div id="ritsu-review"></div>
-<section id="ritsu-chat" class="r-card" hidden><div class="r-top"><h2>財務担当の律に相談</h2><button id="ritsu-hide">閉じる</button></div>
+<section id="ritsu-chat" class="r-card" hidden><div class="r-top"><h2>財務担当に相談</h2><button id="ritsu-hide">閉じる</button></div>
 <div id="ritsu-chips"><button>今月の赤字を減らすには？</button><button>あといくら使える？</button><button>月商100万円までの差は？</button></div>
-<textarea aria-label="律への相談内容" id="ritsu-question" maxlength="600" rows="3" placeholder="例　次のイベントで黒字にするには何人必要？"></textarea>
+<textarea aria-label="財務担当への相談内容" id="ritsu-question" maxlength="600" rows="3" placeholder="例　次のイベントで黒字にするには何人必要？"></textarea>
 <small>質問と同期済みの会計集計を代表専用の経営本部に送ります。口座番号やパスワードは入力しないでください。</small>
-<div class="r-top"><button class="r-primary" id="ritsu-send">律に送る</button><button id="ritsu-fetch">回答を更新</button></div><small id="ritsu-msg" role="status">相談にはLINE・律の接続が必要です。回答はここに届きます。</small><div id="ritsu-thread"></div></section>
+<div class="r-top"><button class="r-primary" id="ritsu-send">財務担当に送る</button><button id="ritsu-fetch">回答を更新</button></div><small id="ritsu-msg" role="status">相談にはLINE・財務担当の接続が必要です。回答はここに届きます。</small><div id="ritsu-thread"></div></section>
 <div class="r-grid r-main"><div class="r-card"><b>売上</b><strong id="ritsu-sales"></strong><small>月末予測　<span id="ritsu-forecast"></span></small></div><div class="r-card"><b>費用</b><strong id="ritsu-cost"></strong><small id="ritsu-count"></small></div><div class="r-card r-net"><b>利益</b><strong id="ritsu-profit"></strong><small id="ritsu-diff"></small></div></div>
 <div class="r-pair">
 <div class="r-card"><div class="r-top"><h2>売上と費用の推移</h2><select id="ritsu-range" aria-label="表示期間"><option value="6">6か月</option><option value="12">12か月</option></select></div>
@@ -241,7 +241,7 @@ function help(show){get('setup').hidden=!show;get('help').setAttribute('aria-exp
 get('help').onclick=()=>help(get('setup').hidden)
 function status(ok){
  linked=ok;get('help').textContent=ok?'● 接続中':'○ LINE接続'
- if(!ok)get('msg').textContent='律に接続すると、ここで質問を送って回答を確認できます。'
+ if(!ok)get('msg').textContent='財務担当に接続すると、ここで質問を送って回答を確認できます。'
 }
 function send(o){
  if(!linked||!popup||popup.closed){help(true);get('setup').scrollIntoView({block:'nearest'});status(false);return false}
@@ -293,7 +293,7 @@ get('apply').onclick=()=>{
  const n=['bank','cash','bills','reserve'].map(k=>{let v=get(k).value.trim();return /^\d{1,12}$/.test(v)?Number(v):null})
  confirmed={day:today(),key:fingerprint(),n};paint();ping()
 }
-get('connect').onclick=()=>{status(false);popup=window.open(hq+'/ritsu.html?v=24','banzaiRitsu','width=580,height=740');get('state').textContent='本部の画面で「会計サイトと接続する」を押してください。ポップアップが開かない場合は許可してください。'}
+get('connect').onclick=()=>{status(false);popup=window.open(hq+'/ritsu.html?v=31','banzaiRitsu','width=580,height=740');get('state').textContent='本部の画面で「会計サイトと接続する」を押してください。ポップアップが開かない場合は許可してください。'}
 window.addEventListener('message',async e=>{
  if(!popup||e.origin!==hq||e.source!==popup||e.data?.kind!=='ritsu-input'||busy||!window.__isOwner||window.__auth.currentUser?.email?.toLowerCase()!==window.__OWNER)return
  busy=true
