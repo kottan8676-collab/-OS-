@@ -92,6 +92,119 @@ window.__auth.onAuthStateChanged(function(user){
 </nav><div class="userbar"><span class="userbar-label">現在の利用者 ／ CURRENT USER：</span><select id="currentUser"><option value="A">kottan8676@gmail.com</option><option value="B">ayato.watanabe1220@gmail.com</option></select><span class="userbar-note">※自分の承認のみ操作できます</span><span class="role-badge" id="roleBadge">確認中</span><span class="userbar-sp"></span><button type="button" class="ub-btn" id="pwChangeBtn">パスワード変更</button><button type="button" class="ub-btn" id="logoutBtn">ログアウト</button></div>
 <main class="main">
 <section class="view" id="view-dash">
+<style>
+#ritsu-box{margin:0 0 18px;padding:18px;border:1px solid #497675;border-radius:16px;background:#102128;color:#edfcf9;line-height:1.7;font-size:14px}
+#ritsu-box strong{display:block;font-size:clamp(20px,3vw,29px);color:#77f1ca;font-weight:650}
+#ritsu-box button{background:#93ead2;color:#102128;border:none;border-radius:8px;font-weight:700;padding:9px 12px;margin:4px;cursor:pointer}
+#ritsu-box summary{cursor:pointer;color:#a9f5e2}
+#ritsu-box small{display:block;color:#bed2d5;margin:6px 0;font-size:13px}
+#ritsu-box input{display:block;background:#09191e;color:white;padding:9px;width:100%;box-sizing:border-box;border:1px solid #5a8584;border-radius:6px}
+.ritsu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px;margin:12px 0}
+</style><section id="ritsu-box" hidden>
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between"><b>律　｜　今月のお金</b><button id="ritsu-connect">LINE・律と接続</button></div>
+<div class="ritsu-grid"><div>今月の売上<strong id="ritsu-sales"></strong></div><div>月末売上の目安<strong id="ritsu-forecast"></strong></div><div>今使える額の目安<strong id="ritsu-amount"></strong></div></div>
+<small>月末の目安は今月の売上 ÷ 経過日数 × 月の日数。単発イベントがある月は大きく変わります。</small>
+<small id="ritsu-note"></small>
+<details><summary>実残高と今後30日の支払いから計算する</summary>
+<div class="ritsu-grid"><label>会社の口座残高<input type="number" inputmode="numeric" min="0" id="ritsu-bank" placeholder="円"></label><label>会社の現金・個人預かり分<input type="number" inputmode="numeric" min="0" id="ritsu-cash" placeholder="円"></label><label>30日以内の支払い・未精算分<input type="number" inputmode="numeric" min="0" id="ritsu-bills" placeholder="円"></label><label>税金・確保しておくお金<input type="number" inputmode="numeric" min="0" id="ritsu-reserve" placeholder="円"></label></div>
+<small>口座＋現金−支払予定−確保分。重複を除き、入金前の補助金は含めません。ない項目は0を入力。入力内容はこの画面のみで、接続中は結果と集計額が代表専用の本部に同期されます。</small>
+<button id="ritsu-apply">計算する</button></details>
+<small id="ritsu-state">LINEの受付分は、本部との接続中に自動で反映します。</small><div id="ritsu-review"></div></section>
+<script>
+(()=>{
+'use strict'
+const hq='https://banzai-hq-futamata.lifeischooces.chatgpt.site',get=id=>document.getElementById('ritsu-'+id),yen=v=>v==null?'未確認':v.toLocaleString('ja-JP')+'円'
+function calc(rows,day,balances){
+ const date=day.slice(0,7),n=Number(day.slice(-2)),days=new Date(Date.UTC(+day.slice(0,4),+day.slice(5,7),0)).getUTCDate()
+ let sales=0,cost=0,held=0
+ for(const x of rows){
+ if(x.date>day)continue
+ const v=Number(x.amount)
+ if(x.date.startsWith(date)){
+ if(x.type==='rev')sales+=v
+ if(x.type==='cost')cost+=v
+ }
+ if(x.type==='adv_out')held+=v
+ if(x.type==='adv_back'||x.type==='cost'&&x.fund==='advance')held-=v
+ }
+ const [bank,cash,bills,reserve]=balances
+ const available=balances.length===4&&balances.every(x=>Number.isSafeInteger(x)&&x>=0)?bank+cash-bills-reserve:null
+ return {sales,cost,held,profit:sales-cost,forecast:Math.round(sales*days/n),available,targetGap:Math.max(0,1000000-sales)}
+}
+function plan(items,pending,choices){
+ const ack=[],review=[],added=[],seen=new Set(items.map(t=>t.id))
+ for(const t of pending){
+ if(!/^\d{1,40}$/.test(t.id)||!['rev','cost'].includes(t.type)||!Number.isSafeInteger(t.amount)||t.amount<1||!/^\d{4}-\d\d-\d\d$/.test(t.date)||!t.title||/[<>]/.test(t.title))throw Error()
+ const id='line-'+t.id
+ if(seen.has(id)||choices[t.id]==='skip'){ack.push(t.id);continue}
+ const match=items.concat(added).find(x=>x.type===t.type&&x.amount===t.amount&&x.date.slice(0,7)===t.date.slice(0,7))
+ if(match&&choices[t.id]!=='add'){review.push([t,match]);continue}
+ const rev=t.type==='rev',cat=rev?'売上':/コピー|印刷/.test(t.title)?'印刷費':/ガソリン/.test(t.title)?'交通費':t.title
+ const row={id,type:t.type,date:t.date,amount:t.amount,payer:'東小太郎',project:t.title,cat,memo:'LINE会計／'+t.title,approvals:{}}
+ if(!rev)row.fund='advance'
+ added.push(row)
+ if(rev)added.push({...row,id:id+'-held',type:'adv_out',cat:'仮払金',project:'',memo:'LINE売上を直接預かり（口座移動なし）／'+t.title})
+ seen.add(id);ack.push(t.id)
+ }
+ return {ack,review,added}
+}
+let popup,rows=[],busy=false,choices=Object.create(null),confirmed=null
+const today=()=>new Date(Date.now()+32400000).toISOString().slice(0,10)
+const report=()=>calc(rows,today(),confirmed?.day===today()&&confirmed?.key===fingerprint()?confirmed.n:[])
+const fingerprint=()=>JSON.stringify(rows.map(x=>[x.id,x.amount,x.type,x.date]))
+const ping=()=>{if(popup&&!popup.closed)popup.postMessage({kind:'ritsu-ready'},hq)}
+function paint(){
+ const r=report()
+ get('sales').textContent=yen(r.sales)
+ get('forecast').textContent=yen(r.forecast)
+ get('amount').textContent=yen(r.available)
+ get('note').textContent=r.available==null?'預かり金の帳簿残高は全員で '+yen(r.held)+'。実残高と支払予定を確認すると計算できます。':r.available<0?'予定支払いに対して資金が不足しています。':'入力時点の目安です。取引が変わると再確認が必要です。'
+ return r
+}
+window.ritsuRender=a=>{
+ const box=get('box')
+ if(!box||!window.__isOwner)return
+ box.hidden=false;rows=a;paint()
+}
+get('apply').onclick=()=>{
+ const n=['bank','cash','bills','reserve'].map(k=>{let v=get(k).value.trim();return /^\d{1,12}$/.test(v)?Number(v):null})
+ confirmed={day:today(),key:fingerprint(),n};paint();ping()
+}
+get('connect').onclick=()=>{popup=window.open(hq+'/ritsu.html','banzaiRitsu','width=580,height=740');get('state').textContent='本部の画面で「会計サイトと接続する」を押してください。ポップアップが開かない場合は許可してください。'}
+window.addEventListener('message',async e=>{
+ if(!popup||e.origin!==hq||e.source!==popup||e.data?.kind!=='ritsu-input'||busy||!window.__isOwner||window.__auth.currentUser?.email?.toLowerCase()!==window.__OWNER)return
+ busy=true
+ try{
+ const pending=e.data.pending
+ if(!Array.isArray(pending)||pending.length>250)throw Error()
+ let result={ack:[],review:[],added:[]}
+ if(pending.length){
+ const db=window.__db,ref=db.collection('appdata').doc('transactions')
+ result=await db.runTransaction(async tx=>{
+ const snap=await tx.get(ref),items=snap.data()?.items
+ if(!Array.isArray(items))throw Error()
+ const p=plan(items,pending,choices)
+ if(p.added.length)tx.update(ref,{items:items.concat(p.added),updatedAt:Date.now(),updatedBy:window.__OWNER})
+ return {...p,items:items.concat(p.added)}
+ })
+ rows=result.items
+ }
+ let area=get('review');area.replaceChildren()
+ for(const [t,x] of result.review){
+ const line=document.createElement('p')
+ line.textContent='同額あり　'+t.date+' '+t.title+' '+yen(t.amount)+' ／ 既存 '+x.date+' '+x.project+' '
+ for(const [v,label] of [['skip','記録済み'],['add','別件で追加']]){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>{choices[t.id]=v;line.remove();ping()};line.append(b)
+ }
+ area.append(line)
+ }
+ get('state').textContent='接続中　'+new Date().toLocaleTimeString('ja-JP')+' 確認　未判断 '+result.review.length+'件'
+ popup.postMessage({kind:'ritsu-result',report:paint(),ack:result.ack,stamp:JSON.stringify(pending)},hq)
+ }catch{get('state').textContent='同期未完了。接続中は自動で再試行します。'}finally{busy=false}
+})
+setInterval(()=>{if(popup?.closed){popup=null;get('state').textContent='接続終了。未反映分は次の接続時に確認します。'}},5000)
+})()
+</script>
 <div class="sec-title"><span>状況報告</span><em>STATUS REPORT</em></div>
 <div class="kpi-grid">
 <div class="kpi panel"><div class="kpi-label">総売上 ／ REVENUE</div><div class="kpi-val rev" id="kRev">￥0</div></div>
@@ -469,6 +582,7 @@ function renderAll(){renderDash();renderList();renderProject();renderSettle();re
 function totals(arr){var rev=0,cost=0;arr.forEach(function(t){if(t.type==='rev')rev+=t.amount;else if(t.type==='cost')cost+=t.amount;});return{rev:rev,cost:cost,net:rev-cost};}
 
 function renderDash(){
+if(window.ritsuRender)window.ritsuRender(data);
 var all=totals(data);$('#kRev').textContent=yen(all.rev);$('#kCost').textContent=yen(all.cost);
 var net=$('#kNet');net.textContent=yen(all.net);net.style.color=all.net>=0?'var(--amber)':'var(--red)';
 var w=totals(data.filter(function(t){return inWeek(t.date);}));
