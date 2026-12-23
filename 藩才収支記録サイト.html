@@ -1066,3 +1066,56 @@ document.addEventListener("DOMContentLoaded", pinUser);
 #root #ritsu-box .r-main small{font-size:11px}#root .r-actions{gap:4px}#root #ritsu-box input,#root #ritsu-box textarea{font-size:16px}
 #root .t-row{grid-template-columns:minmax(0,1fr) auto!important}#root .t-main{grid-column:1/-1}#root .t-main b{white-space:normal;overflow-wrap:anywhere}
 }</style>
+<script>
+(()=>{
+const home='https://banzai-hq-futamata.lifeischooces.chatgpt.site'
+if(location.hash!=='#hq-ledger-v1')return
+const target=window.parent!==window?window.parent:window.opener
+if(!target)return
+const embedded=window.parent!==window
+let ready=false,allowed=false,last=''
+const send=(kind,body={})=>target.postMessage({kind,...body},home)
+const panel=document.createElement('div')
+panel.style.cssText='background:#102a25;padding:14px;color:white;font:15px system-ui;display:none'
+const label=document.createElement('span'),action=document.createElement('button')
+action.textContent='本部に明細を取り込む';action.style.cssText='background:#c8f2cc;border:none;color:#15362a;padding:12px;cursor:pointer;border-radius:8px;margin:6px'
+panel.append(label,action);document.body.prepend(panel)
+async function transfer(){
+ if(!allowed||!ready||!window.__isOwner||window.__auth.currentUser?.email?.toLowerCase()!==window.__OWNER)return
+ try{
+ const snapshot=await window.__db.collection('appdata').doc('transactions').get({source:'server'})
+ if(!snapshot.exists||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)throw Error()
+ const items=snapshot.data().items.map(({id,date,amount,project,cat,payer,type,fund,memo})=>({id,date,amount,project,cat,payer,type,fund,memo}))
+ if(!items.length)throw Error()
+ const signature=JSON.stringify(items)
+ if(signature===last)return
+ last=signature;seen=window.__cache
+ send('ledger-data',{items})
+ label.textContent='本部で照合中…'
+ }catch{label.textContent='読込失敗。通信状態を確認してもう一度お試しください。';action.disabled=false}
+}
+action.onclick=()=>{allowed=true;action.disabled=true;last='';transfer()}
+window.addEventListener('message',e=>{
+ if(e.source!==target||e.origin!==home)return
+ if(e.data?.kind==='ledger-open'){
+ ready=true
+ if(window.__isOwner&&window.__auth.currentUser?.email?.toLowerCase()===window.__OWNER){
+ panel.style.display='block'
+ if(!allowed)label.textContent='代表専用の藩才AI経営本部に取引・仮払金・精算の明細を保存します。'
+ }
+ }
+ if(e.data?.kind==='ledger-ok'){
+ label.textContent='本部へ反映しました。'+(embedded?'この画面での変更も反映します。':'この画面を閉じて本部へ戻れます。')
+ action.disabled=false
+ }
+ if(e.data?.kind==='ledger-error'){label.textContent='反映未確認。本部を更新してから再度お試しください。';action.disabled=false;allowed=false}
+})
+let seen=''
+setInterval(()=>{
+ if(target.closed)return
+ if(!allowed)send('ledger-ready')
+ else if(window.__cache!==seen){seen=window.__cache;transfer()}
+},2000)
+send('ledger-ready')
+})()
+</script>
