@@ -48,6 +48,7 @@
     const [notice,setNotice]=useState('');
     const [showKeep,setShowKeep]=useState(false);
     const [showAll,setShowAll]=useState(false);
+    const [approved,setApproved]=useState(false);
     useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(tasks));},[tasks]);
     const open=useMemo(()=>tasks.filter(t=>t.status==='open'),[tasks]);
     const pending=useMemo(()=>tasks.filter(t=>(t.exportedRevision||0)<(t.revision||1)),[tasks]);
@@ -70,11 +71,13 @@
     const selectedRows=tasks.filter(t=>selected.includes(t.id));
     const build=()=>{if(!selectedRows.length){notify('連携する項目を選んでください');return null;}return payloadFor(selectedRows);};
     const openMail=()=>{
+      if(!approved){notify('内容を確認してチェックしてください');return;}
       const body=build();if(!body)return;
       window.location.href='mailto:'+MAIL+'?subject='+encodeURIComponent(SUBJECT)+'&body='+encodeURIComponent(body);
       notify('Gmailで宛先・本文を確認してから送信してください');
     };
     const copy=async()=>{
+      if(!approved){notify('内容を確認してチェックしてください');return;}
       const body=build();if(!body)return;
       try{
         if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(body);
@@ -83,6 +86,7 @@
       }catch(e){notify('コピーできません。Gmailに手動で貼り付けてください');}
     };
     const markSent=()=>{
+      if(!approved){notify('内容を確認してチェックしてください');return;}
       if(!selectedRows.length)return;
       setTasks(prev=>prev.map(t=>selected.includes(t.id)?Object.assign({},t,{exportedRevision:Math.max(t.exportedRevision||0,t.revision||1)}):t));
       setSelected([]);notify('送信済みとして記録しました（台帳反映は未確認）');
@@ -145,6 +149,10 @@
             box([
               h('div',{style:{fontSize:12,color:'var(--gold)',letterSpacing:'0.1em',marginBottom:8}},'台帳へ渡す'),
               h('div',{style:{fontSize:11,color:'var(--text3)',lineHeight:1.65,marginBottom:9}},'選択した項目だけを厳密なJSONにして、自分宛Gmailの作成画面へ渡します。送信・台帳反映は本人が確認します。'),
+              h('label',{style:{display:'flex',gap:7,alignItems:'center',fontSize:11,color:'var(--text2)',marginBottom:9}},
+                h('input',{type:'checkbox',checked:approved,onChange:e=>setApproved(e.target.checked),style:{accentColor:'var(--gold)',width:16,height:16}}),
+                '内容を確認し、個人情報や秘密が含まれていない'
+              ),
               h('div',{style:{display:'flex',gap:7,flexWrap:'wrap'}},
                 h('button',{style:button(true),onClick:openMail},'Gmailで下書きを開く'),
                 h('button',{style:button(false),onClick:copy},'JSONをコピー'),
