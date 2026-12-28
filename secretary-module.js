@@ -115,7 +115,7 @@
             box([h('div',{key:'a',style:{fontSize:10,color:'var(--text3)'}},'台帳へ渡す変更'),h('div',{key:'b',style:{fontSize:26,color:'#90C0FF',fontWeight:700}},String(pending.length))],{flex:'1 1 170px'}),
             box([h('div',{key:'a',style:{fontSize:10,color:'var(--text3)'}},'選択中'),h('div',{key:'b',style:{fontSize:26,color:'#70E0A0',fontWeight:700}},String(selected.length))],{flex:'1 1 130px'})
           ),
-          h('div',{style:{display:'grid',gridTemplateColumns:'minmax(280px,0.85fr) minmax(320px,1.15fr)',gap:12,alignItems:'start'}},
+          h('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:12,alignItems:'start'}},
             box([
               h('div',{key:'title',style:{fontSize:12,color:'var(--gold)',letterSpacing:'0.1em',marginBottom:8}},'用件を追加'),
               h('div',{key:'source',style:{display:'flex',gap:6,marginBottom:7}},
